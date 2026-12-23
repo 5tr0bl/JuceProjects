@@ -37,7 +37,6 @@ private:
 
     std::vector<std::unique_ptr<BarRangeSheet>> sheets;
     BarRangeSheet* currentlyActiveSheet = nullptr;
-    int manualSheetIndex = 0;
 
     // Notes / Guitar / Bass tab shown in the active sheet; kept when switching or rebuilding sheets
     int selectedSheetTab = TabOverview::notesTab;
@@ -47,8 +46,10 @@ private:
 
     // Timer polls audioProcessor atomics (safe)
     void timerCallback() override;
+    int lastSeenBar = -1; // to be used in timerCallback
 
     BarRangeSheet* getActiveSheetForBar(int currentBar);
+    int getActiveSheetIndex() const;   // index of currentlyActiveSheet in sheets, -1 if none
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Notepad)
 };

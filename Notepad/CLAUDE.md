@@ -77,21 +77,46 @@ Visual Studio 2026 (VS 18 Professional). The `VS2026` exporter is the one in act
 - **Lifetime:** the editor, and with it `Notepad` and all its `BarRangeSheet` components, is destroyed whenever the
   plugin window closes. Anything that must survive that has to live in the processor.
 
-## Current state (as of Oct 2026)
+## Current state (as of Dec 2026)
 
-The project is mid-refactor. Sheet logic was moved from `PluginEditor` into `Notepad` with Copilot's help, and that
-move broke things:
+Sheet logic was moved from `PluginEditor` into `Notepad` with Copilot's help. That move broke things, which have
+since been repaired:
 
 - `NotepadAudioProcessor::barRangeSheetData` is the single source of truth. `Notepad::sheets` are only UI built
   from it. A `juce::ValueTree` with listeners would be the idiomatic JUCE upgrade if the vector approach starts to hurt.
-- The commented-out lambdas and timer code in `PluginEditor.cpp` are the original working behaviour (manual
-  prev/next navigation that is only allowed when the transport is stopped, add/remove). Use them as the reference
-  when restoring logic in `Notepad`.
+- Add, Remove and `<` / `>` work again in `Notepad` (navigation restored Dec 2026, tested in Reaper). The
+  commented-out code in `PluginEditor.cpp` was the reference and can be deleted.
+- **Navigation:** `<` / `>` wrap around and are disabled while playing. The active index is always derived from
+  `currentlyActiveSheet` via `getActiveSheetIndex()` (-1 if none); there is no separate index counter, because that
+  went stale on timer switches and on every `loadFromProcessor()`. With no active sheet (playhead before the first
+  sheet), `>` goes to the first sheet and `<` to the last. `timerCallback()` only follows the playhead while playing
+  or when the bar has changed since the last tick (`lastSeenBar`), so a manual choice holds while stopped until the
+  playhead is moved. That relies on the host calling `processBlock` while stopped (Reaper does).
 - Tablature v1 (text-based, per sheet, persisted, equal line lengths via TabModel) is in place. Next is a grid-based
   editor on top of TabModel, possibly with a structured model (columns x strings), which would need a state format
   bump with conversion from the text lines. No undo in the tab views yet (setText isn't recorded by TextEditor's undo).
 - `loadFromProcessor()` rebuilds all sheet components on every add/remove. The selected Notes/Guitar/Bass tab
-  survives that (`Notepad::selectedSheetTab`), caret and scroll positions don't.
+  survives that (`Notepad::selectedSheetTab`), caret and scroll positions don't. The active sheet is reset to the
+  playhead's sheet too, so a manually navigated-to sheet is lost after Add/Remove.
+
+## Open to-dos (as of Dec 2026)
+
+The author's own list is `next steps.txt`; the item codes (A6, B8, ...) refer to it.
+
+1. **B8, reload after state restore:** add a `std::atomic<int> stateVersion` to the processor, increment it in
+   `setStateInformation`. `Notepad::timerCallback()` compares it with the last value it saw and calls
+   `loadFromProcessor()` when it changes. Without this an open editor shows stale sheets after the host restores state.
+2. **A6, clamp Add:** `addSheetAt(audioProcessor.getBarCount())` can get bar 0 (Standalone, no playhead) or -1 (no
+   time signature). Clamp the start bar to at least 1.
+3. **B9, bar calculation** (`PluginProcessor.cpp`, around line 178): `static_cast<int>` truncates toward zero, so
+   negative ppq (pre-roll/count-in) gives a wrong bar. Use `std::floor`. Also decide what to store when no time
+   signature is available (currently -1).
+4. **Keep the active sheet after Add/Remove:** after Add, show the new sheet; after Remove, show the neighbour,
+   instead of falling back to the playhead's sheet in `loadFromProcessor()`.
+5. **Clean up `PluginEditor.cpp`:** delete the commented-out legacy sheet logic now that `Notepad` has all of it.
+6. **Grid-based tab editor** on top of `TabModel` (see above), with undo.
+7. **Optional:** `SheetModel`/`juce::ValueTree` refactor if the vector approach starts to hurt, and the small
+   items from list E in `next steps.txt`.
 
 ## Conventions
 

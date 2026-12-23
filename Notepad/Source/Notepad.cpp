@@ -31,15 +31,30 @@ Notepad::Notepad(NotepadAudioProcessor & p) : audioProcessor(p)
     rightButton.setTooltip("Go to next Note.");
 
     addButton.onClick = [this]() { addSheetAt(audioProcessor.getBarCount()); };
-    removeButton.onClick = [this]()
+    removeButton.onClick = [this]() { removeSheetAt(getActiveSheetIndex()); };  // ignores -1
+
+    // Manual navigation with wrap-around. With no active sheet (playhead before the first sheet),
+    // < goes to the last sheet and > to the first.
+    leftButton.onClick = [this]()
         {
-            if (currentlyActiveSheet)
-            {
-                auto it = std::find_if(sheets.begin(), sheets.end(),
-                    [this](auto& s) { return s.get() == currentlyActiveSheet; });
-                if (it != sheets.end())
-                    removeSheetAt(static_cast<int>(std::distance(sheets.begin(), it)));
-            }
+            if (sheets.empty())
+                return;
+
+            const int sheetsSize = static_cast<int>(sheets.size());
+            const int i = getActiveSheetIndex();
+            const int prev = (i < 0) ? sheetsSize - 1 : (i - 1 + sheetsSize) % sheetsSize;
+            updateActiveSheet(sheets[static_cast<size_t>(prev)].get());
+        };
+
+    rightButton.onClick = [this]()
+        {
+            if (sheets.empty())
+                return;
+
+            const int sheetsSize = static_cast<int>(sheets.size());
+            const int i = getActiveSheetIndex();
+            const int next = (i < 0) ? 0 : (i + 1) % sheetsSize;
+            updateActiveSheet(sheets[static_cast<size_t>(next)].get());
         };
 
     // start timer to poll playhead
@@ -139,15 +154,12 @@ void Notepad::timerCallback()
 {
     const bool isPlaying = audioProcessor.getIsPlaying();
     const int currentBar = audioProcessor.getBarCount();
+    const bool barMoved = currentBar != lastSeenBar;
+	lastSeenBar = currentBar;
 
     auto* active = getActiveSheetForBar(currentBar);
-    if (active != currentlyActiveSheet)
-    {
-        //if (active)
-        //{
-            updateActiveSheet(active); // this is new now, from oct 2026, commee
-        //}
-    }
+	if ((isPlaying || barMoved) && active != currentlyActiveSheet)
+		updateActiveSheet(active);
 
     leftButton.setEnabled(!isPlaying);
     rightButton.setEnabled(!isPlaying);
@@ -259,4 +271,15 @@ void Notepad::resized()
         s->setBounds(area.reduced(6));
 	//s->textEditor.setBounds(area.reduced(6));
 
+}
+
+int Notepad::getActiveSheetIndex() const
+{
+    auto it = std::find_if(sheets.begin(), sheets.end(),
+        [this](auto& s) { return s.get() == currentlyActiveSheet; });
+
+    if (it != sheets.end())
+        return static_cast<int>(std::distance(sheets.begin(), it));
+    
+    return -1;
 }
