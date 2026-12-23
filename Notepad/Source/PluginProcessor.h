@@ -88,7 +88,17 @@ public:
 
 	//const int DEFAULT_END_BAR = -1; // Default end bar for new sheets
 
+    // Editor window size. Lives here because the editor is destroyed when the window closes.
+    // Atomic, as some hosts call getStateInformation from a non-message thread.
+    static constexpr int defaultEditorWidth = 400, defaultEditorHeight = 300;
+    int getEditorWidth() const noexcept  { return editorWidth.load(); }
+    int getEditorHeight() const noexcept { return editorHeight.load(); }
+    void setEditorSize(int width, int height) noexcept { editorWidth.store(width); editorHeight.store(height); }
+
 private:
+    std::atomic<int> editorWidth { defaultEditorWidth };
+    std::atomic<int> editorHeight { defaultEditorHeight };
+
     //==============================================================================
     std::atomic<int> barCount;
 	std::atomic<bool> isPlaying;

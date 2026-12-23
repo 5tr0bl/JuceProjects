@@ -64,7 +64,9 @@ Visual Studio 2026 (VS 18 Professional). The `VS2026` exporter is the one in act
   re-link the neighbours' `endBar`s. Create new sheets only via `NotepadAudioProcessor::createDefaultSheetData()`,
   which fills every field with defaults.
 - **Persistence:** `getStateInformation` / `setStateInformation` write and read
-  `<BarRangeSheetData version="1"><Sheet startBar endBar text guitarTab bassTab/></BarRangeSheetData>`. `endBar` is
+  `<BarRangeSheetData version="1" editorWidth editorHeight><Sheet startBar endBar text guitarTab bassTab/></BarRangeSheetData>`.
+  The editor is resizable (320x240 to 2000x1500). Its size lives in the processor (`setEditorSize`, written from
+  `resized()`), so it survives closing the window and is saved with the project. `endBar` is
   stored as a string, so that "End" can be stored. Bump `NotepadAudioProcessor::stateFormatVersion` on format changes
   and keep reading older versions (no `version` attribute = 0, notes only; missing tabs load as default empty tabs).
 - **Lifetime:** the editor, and with it `Notepad` and all its `BarRangeSheet` components, is destroyed whenever the

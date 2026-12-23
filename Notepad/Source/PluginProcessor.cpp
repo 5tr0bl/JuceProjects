@@ -216,6 +216,8 @@ void NotepadAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     juce::XmlElement xml("BarRangeSheetData");
     xml.setAttribute("version", stateFormatVersion);
+    xml.setAttribute("editorWidth", getEditorWidth());
+    xml.setAttribute("editorHeight", getEditorHeight());
     for (const auto& sheet : barRangeSheetData)
     {
         juce::XmlElement* sheetXml = xml.createNewChildElement("Sheet");
@@ -233,6 +235,10 @@ void NotepadAudioProcessor::setStateInformation (const void* data, int sizeInByt
     std::unique_ptr<juce::XmlElement> xmlState(getXmlFromBinary(data, sizeInBytes));
     if (xmlState != nullptr && xmlState->hasTagName("BarRangeSheetData"))
     {
+        // Optional attributes; older states don't have them
+        setEditorSize(xmlState->getIntAttribute("editorWidth", defaultEditorWidth),
+                      xmlState->getIntAttribute("editorHeight", defaultEditorHeight));
+
         barRangeSheetData.clear();
         forEachXmlChildElement(*xmlState, sheetXml)
         {

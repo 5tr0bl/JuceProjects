@@ -13,7 +13,14 @@
 NotepadAudioProcessorEditor::NotepadAudioProcessorEditor (NotepadAudioProcessor& p)
     : AudioProcessorEditor (&p), audioProcessor (p), notepad(p)
 {
-    setSize (400, 300);
+    // Read the saved size first: setResizeLimits() already resizes the editor, and resized()
+    // writes the size back to the processor, which would overwrite the saved values.
+    const int savedWidth = audioProcessor.getEditorWidth();
+    const int savedHeight = audioProcessor.getEditorHeight();
+
+    setResizable(true, true); // true = also show a corner resizer, for hosts that can't resize plugin windows themselves
+    setResizeLimits(320, 240, 2000, 1500);
+    setSize(savedWidth, savedHeight); // clamped to the limits above
 
     // Header containing the bar range
     //addAndMakeVisible(barRangeLabel);
@@ -128,11 +135,14 @@ void NotepadAudioProcessorEditor::paint (juce::Graphics& g)
 
 void NotepadAudioProcessorEditor::resized()
 {
+    // Remember the size in the processor, so it survives closing the window and is saved with the project
+    audioProcessor.setEditorSize(getWidth(), getHeight());
+
     auto area = getLocalBounds();
     //barRangeLabel.setBounds(area.removeFromTop(24));
     //textEditor.setBounds(area.removeFromTop(area.getHeight() - 40));
 
-    buildInfoLabel.setBounds(area.removeFromBottom(16));
+    buildInfoLabel.setBounds(area.removeFromBottom(16).withTrimmedRight(18)); // keep clear of the corner resizer
     notepad.setBounds(area);
     
     // This left some space on the top
