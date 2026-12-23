@@ -25,8 +25,12 @@ Source/
                           Reports edits via onContentChanged; Notepad writes them back to the processor.
   TabOverview.h           Per-sheet juce::TabbedComponent (tabs at top): Notes (TextEditor), Guitar (TabulatureView 6),
                           Bass (TabulatureView 4). Owns the tab contents as members.
-  TabulatureView.h        Tablature v1: monospaced TextEditor, one line per string. Will become a grid editor;
-                          keep its getText/setText/onTextChange interface stable.
+  TabulatureView.h        Tablature v1: monospaced TextEditor (no word wrap), one line per string. Will become a grid
+                          editor; keep its getText/setText/onTextChange interface stable. A TextEditor subclass sends
+                          all edits (insertTextAtCaret + Backspace/Delete in keyPressed) to a TabModel.
+  TabModel.h              Pure data: tab as a character grid with equal line lengths, plus the editing rules
+                          (overwrite notes; Space/'|' insert a column on all strings; Backspace/Delete clear a cell
+                          or remove an empty/bar column; the "|...|" frame is fixed). Meant to be reused by the grid editor.
 ```
 
 Component tree: `Editor -> Notepad -> BarRangeSheet (one per bar range) -> TabOverview [Notes | Guitar | Bass]`.
@@ -83,8 +87,9 @@ move broke things:
 - The commented-out lambdas and timer code in `PluginEditor.cpp` are the original working behaviour (manual
   prev/next navigation that is only allowed when the transport is stopped, add/remove). Use them as the reference
   when restoring logic in `Notepad`.
-- Tablature v1 (text-based, per sheet, persisted) is in place. Next is a grid-based editor with a structured model
-  (columns x strings), which will need a state format bump with conversion from the text lines.
+- Tablature v1 (text-based, per sheet, persisted, equal line lengths via TabModel) is in place. Next is a grid-based
+  editor on top of TabModel, possibly with a structured model (columns x strings), which would need a state format
+  bump with conversion from the text lines. No undo in the tab views yet (setText isn't recorded by TextEditor's undo).
 - `loadFromProcessor()` rebuilds all sheet components on every add/remove. The selected Notes/Guitar/Bass tab
   survives that (`Notepad::selectedSheetTab`), caret and scroll positions don't.
 
