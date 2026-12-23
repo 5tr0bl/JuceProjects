@@ -10,7 +10,7 @@
 
 #include <JuceHeader.h>
 #include "PluginProcessor.h"
-#include "TabOverview.h"
+#include "Notepad.h"
 
 //==============================================================================
 /**
@@ -30,7 +30,7 @@ private:
 
     NotepadAudioProcessor& audioProcessor;
 
-    TabOverview tabOverview;
+    Notepad notepad;
 
     // Footer showing when the loaded binary was built, to spot stale DAW plugin caches
     juce::Label buildInfoLabel;

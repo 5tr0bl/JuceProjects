@@ -65,8 +65,18 @@ public:
         int startBar;
         std::optional<int> endBar;
         juce::String barRangeHeader;
-        juce::String text;
+        juce::String text;       // "Notes" tab
+        juce::String guitarTab;  // "Guitar" tab, one line per string (6)
+        juce::String bassTab;    // "Bass" tab, one line per string (4)
     };
+
+    // The only place that defines what a new, empty sheet contains (notes placeholder, empty tabs).
+    // Use it everywhere a sheet is created, so no field is forgotten.
+    static BarRangeSheetData createDefaultSheetData(int startBar, std::optional<int> endBar);
+
+    // Version of the XML state format written by getStateInformation.
+    // 1: added guitarTab/bassTab (states without a version attribute are 0: notes only)
+    static constexpr int stateFormatVersion = 1;
     std::vector<BarRangeSheetData> barRangeSheetData;
 
 	// Returns a text for the end bar displayed in a BarRangeLabel.

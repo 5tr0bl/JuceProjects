@@ -8,6 +8,8 @@
 
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "BarRangeSheet.h"
+#include "TabulatureView.h"
 
 //==============================================================================
 NotepadAudioProcessor::NotepadAudioProcessor()
@@ -26,12 +28,19 @@ NotepadAudioProcessor::NotepadAudioProcessor()
     barCount.store(0);
 	isPlaying.store(false);
 
-    // Create dummy BarRangeSheetData to have a first element
-    BarRangeSheetData dummy;
-    dummy.startBar = 1;
-    dummy.endBar = std::nullopt;
-    dummy.text = "Enter your notes here...";
-    barRangeSheetData.push_back(dummy);
+    // Start with one sheet covering the whole song
+    barRangeSheetData.push_back(createDefaultSheetData(1, std::nullopt));
+}
+
+NotepadAudioProcessor::BarRangeSheetData NotepadAudioProcessor::createDefaultSheetData(int startBar, std::optional<int> endBar)
+{
+    BarRangeSheetData sheet;
+    sheet.startBar = startBar;
+    sheet.endBar = endBar;
+    sheet.text = BarRangeSheet::getDefaultTextEditorText();
+    sheet.guitarTab = TabulatureView::getDefaultTextEditorText(6);
+    sheet.bassTab = TabulatureView::getDefaultTextEditorText(4);
+    return sheet;
 }
 
 NotepadAudioProcessor::~NotepadAudioProcessor()
@@ -206,12 +215,15 @@ juce::AudioProcessorEditor* NotepadAudioProcessor::createEditor()
 void NotepadAudioProcessor::getStateInformation (juce::MemoryBlock& destData)
 {
     juce::XmlElement xml("BarRangeSheetData");
+    xml.setAttribute("version", stateFormatVersion);
     for (const auto& sheet : barRangeSheetData)
     {
         juce::XmlElement* sheetXml = xml.createNewChildElement("Sheet");
         sheetXml->setAttribute("startBar", sheet.startBar);
         sheetXml->setAttribute("endBar", getEndBarText(sheet.endBar));
         sheetXml->setAttribute("text", sheet.text);
+        sheetXml->setAttribute("guitarTab", sheet.guitarTab);
+        sheetXml->setAttribute("bassTab", sheet.bassTab);
     }
     copyXmlToBinary(xml, destData);
 }
@@ -239,6 +251,16 @@ void NotepadAudioProcessor::setStateInformation (const void* data, int sizeInByt
                     
                 
                 sheet.text = sheetXml->getStringAttribute("text");
+
+                // States before version 1 have no tabs, and states saved by an early v1 build could
+                // contain empty tabs: fall back to the default empty tabs in both cases
+                const auto defaults = createDefaultSheetData(sheet.startBar, sheet.endBar);
+                sheet.guitarTab = sheetXml->getStringAttribute("guitarTab");
+                sheet.bassTab = sheetXml->getStringAttribute("bassTab");
+                if (sheet.guitarTab.isEmpty())
+                    sheet.guitarTab = defaults.guitarTab;
+                if (sheet.bassTab.isEmpty())
+                    sheet.bassTab = defaults.bassTab;
                 barRangeSheetData.push_back(sheet);
             }
         }

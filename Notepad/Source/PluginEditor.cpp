@@ -11,7 +11,7 @@
 
 //==============================================================================
 NotepadAudioProcessorEditor::NotepadAudioProcessorEditor (NotepadAudioProcessor& p)
-    : AudioProcessorEditor (&p), audioProcessor (p), tabOverview(p)
+    : AudioProcessorEditor (&p), audioProcessor (p), notepad(p)
 {
     setSize (400, 300);
 
@@ -20,7 +20,7 @@ NotepadAudioProcessorEditor::NotepadAudioProcessorEditor (NotepadAudioProcessor&
     //barRangeLabel.setJustificationType(juce::Justification::centred);
     //barRangeLabel.setFont(juce::Font(14.0f, juce::Font::bold));
 
-    addAndMakeVisible(tabOverview);
+    addAndMakeVisible(notepad);
 
     // Build stamp: last-write time of the loaded module (Notepad.vst3 / Notepad.exe), i.e. the link time.
     // Unlike __DATE__/__TIME__ this can't go stale when this .cpp isn't recompiled.
@@ -133,7 +133,7 @@ void NotepadAudioProcessorEditor::resized()
     //textEditor.setBounds(area.removeFromTop(area.getHeight() - 40));
 
     buildInfoLabel.setBounds(area.removeFromBottom(16));
-    tabOverview.setBounds(area);
+    notepad.setBounds(area);
     
     // This left some space on the top
     //tabOverview.setBounds(area.removeFromTop(area.getHeight() - 40));

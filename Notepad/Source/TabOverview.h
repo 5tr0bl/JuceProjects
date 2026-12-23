@@ -5,16 +5,12 @@
     Created: 30 Dec 2025 2:36:42pm
     Author:  Micha Strobl
 
-    A helper to integrate JUCE's TabbedComponent into the project
+    The content of one BarRangeSheet: a juce::TabbedComponent with the tabs
+    Notes (plain text), Guitar (6-string tab) and Bass (4-string tab).
 
-    Add Tabs like this:
-    addTab("BarRangeSheet", juce::Colours...,
-            new BarRangeSheet(),
-            true);
-    This creates only one Sheet though, we need a collection of those!
-
-    Access tabs like this later:
-    auto* barRangeTab = dynamic_cast<BarRangeSheet*>(getTabContentComponent(0));
+    The tab contents are members of this class (the TabbedComponent doesn't
+    own them, deleteComponentWhenNotNeeded = false). Each BarRangeSheet owns
+    one TabOverview.
 
   ==============================================================================
 */
@@ -23,30 +19,35 @@
 
 #include <JuceHeader.h>
 #include "TabulatureView.h"
-#include "Notepad.h"
 
 class TabOverview : public juce::TabbedComponent
 {
 public:
-    TabOverview::TabOverview(NotepadAudioProcessor& p) : juce::TabbedComponent(TabbedButtonBar::Orientation::TabsAtLeft)
-    {
-        // Add the tab for the plain text notes..
-        addTab("BarSheets", juce::Colours::transparentWhite,
-                new Notepad(p),
-                true, 0);
+    enum TabIndex { notesTab = 0, guitarTab, bassTab };
 
-        // Add the tab for the guitar tab notes..
-        addTab("Git. Tab", juce::Colours::transparentBlack,
-                new TabulatureView(6),
-                true/*, -1 */);
-    };
-
-    /*
-    void resized() override
+    TabOverview() : juce::TabbedComponent(juce::TabbedButtonBar::TabsAtTop)
     {
-        return;
+        notesEditor.setMultiLine(true);
+        notesEditor.setReturnKeyStartsNewLine(true);
+        notesEditor.setCaretVisible(true);
+        notesEditor.setScrollbarsShown(true);
+
+        const auto tabColour = getLookAndFeel().findColour(juce::ResizableWindow::backgroundColourId);
+
+        addTab("Notes",  tabColour, &notesEditor, false, notesTab);
+        addTab("Guitar", tabColour, &guitarView,  false, guitarTab);
+        addTab("Bass",   tabColour, &bassView,    false, bassTab);
     }
-    */
+
+    ~TabOverview() override
+    {
+        // Remove the tabs while their content components (members) still exist
+        clearTabs();
+    }
+
+    juce::TextEditor notesEditor;
+    TabulatureView guitarView { 6 };
+    TabulatureView bassView { 4 };
 
 private:
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TabOverview)

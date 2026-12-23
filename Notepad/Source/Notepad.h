@@ -15,8 +15,7 @@
 #include "BarRangeSheet.h"
 
 class Notepad : public juce::Component,
-    private juce::Timer,
-    private juce::TextEditor::Listener
+    private juce::Timer
 {
 public:
     explicit Notepad(NotepadAudioProcessor& p);
@@ -40,14 +39,14 @@ private:
     BarRangeSheet* currentlyActiveSheet = nullptr;
     int manualSheetIndex = 0;
 
+    // Notes / Guitar / Bass tab shown in the active sheet; kept when switching or rebuilding sheets
+    int selectedSheetTab = TabOverview::notesTab;
+
     // Formerly in Editor
     void updateActiveSheet(BarRangeSheet* newSheet);
 
     // Timer polls audioProcessor atomics (safe)
     void timerCallback() override;
-
-    // TextEditor::Listener
-    void textEditorTextChanged(juce::TextEditor& editor) override;
 
     BarRangeSheet* getActiveSheetForBar(int currentBar);
 

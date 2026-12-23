@@ -52,14 +52,32 @@ Notepad::~Notepad() = default;
 
 void Notepad::loadFromProcessor()
 {
-    sheets.clear();
-    for (const auto& d : audioProcessor.barRangeSheetData)
-    {
-        auto s = std::make_unique<BarRangeSheet>(d.startBar, d.endBar);
-        s->textEditor.setText(d.text);
-        s->textEditor.addListener(this);
+    // Remember which tab (Notes/Guitar/Bass) was shown, then drop the old pointer before it dangles
+    if (currentlyActiveSheet != nullptr)
+        selectedSheetTab = currentlyActiveSheet->getSelectedTab();
+    currentlyActiveSheet = nullptr;
 
-        // Add the sheet component itself; the sheet owns and shows its TextEditor
+    sheets.clear();
+    for (size_t i = 0; i < audioProcessor.barRangeSheetData.size(); ++i)
+    {
+        const auto& d = audioProcessor.barRangeSheetData[i];
+        auto s = std::make_unique<BarRangeSheet>(d.startBar, d.endBar);
+        s->setContent(d.text, d.guitarTab, d.bassTab);
+
+        // Write edits straight back to the processor. The index stays valid because
+        // every add/remove rebuilds all sheets via loadFromProcessor().
+        s->onContentChanged = [this, i, sheet = s.get()]
+            {
+                if (i < audioProcessor.barRangeSheetData.size())
+                {
+                    auto& data = audioProcessor.barRangeSheetData[i];
+                    data.text = sheet->getNotesText();
+                    data.guitarTab = sheet->getGuitarTabText();
+                    data.bassTab = sheet->getBassTabText();
+                }
+            };
+
+        // Add the sheet component itself; it owns and shows its Notes/Guitar/Bass tabs
         addAndMakeVisible(*s);
 
         sheets.push_back(std::move(s));
@@ -93,6 +111,12 @@ BarRangeSheet* Notepad::getActiveSheetForBar(int currentBar)
 
 void Notepad::updateActiveSheet(BarRangeSheet* newSheet)
 {
+	// Keep showing the same Notes/Guitar/Bass tab in the newly active sheet
+	if (currentlyActiveSheet != nullptr)
+		selectedSheetTab = currentlyActiveSheet->getSelectedTab();
+	if (newSheet != nullptr)
+		newSheet->setSelectedTab(selectedSheetTab);
+
 	currentlyActiveSheet = newSheet;
 
 	// show only the active sheet component (sheet manages its editor internally)
@@ -129,21 +153,6 @@ void Notepad::timerCallback()
     rightButton.setEnabled(!isPlaying);
 }
 
-void Notepad::textEditorTextChanged(juce::TextEditor& editor)
-{
-	int sheetsSize = static_cast<int>(sheets.size());
-    for (int i = 0; i < sheetsSize; ++i)
-    {
-        // find which sheet this editor belongs to, and update commit
-        if (&sheets[i]->textEditor == &editor)
-        {
-			if (i >= 0 && i < static_cast<int>(audioProcessor.barRangeSheetData.size()))
-                audioProcessor.barRangeSheetData[i].text = editor.getText();
-            return;
-        }
-    }
-}
-
 void Notepad::addSheetAt(int startBar)
 {
 	// Find insertion index (keep sheets sorted by startBar)
@@ -177,10 +186,7 @@ void Notepad::addSheetAt(int startBar)
 	//sheets.insert(sheets.begin() + insertIndex, std::move(newSheet));
 
 	// Create and insert into processor-side vector
-	NotepadAudioProcessor::BarRangeSheetData sheetData;
-	sheetData.startBar = startBar;
-	sheetData.endBar = endBar;
-	sheetData.text = BarRangeSheet::getDefaultTextEditorText();
+	auto sheetData = NotepadAudioProcessor::createDefaultSheetData(startBar, endBar);
 	audioProcessor.barRangeSheetData.insert(audioProcessor.barRangeSheetData.begin() + insertIndex, sheetData);
 
 	// Update previous sheet's endBar if there is a previous sheet

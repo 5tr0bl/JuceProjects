@@ -16,14 +16,22 @@ guitar and 4-string bass**, attached to each bar range.
 Source/
   PluginProcessor.h/.cpp  Reads the playhead in processBlock, publishes bar/isPlaying via atomics,
                           owns the persisted sheet data (barRangeSheetData), XML state save/load
-  PluginEditor.h/.cpp     Top-level editor; hosts TabOverview plus a 16 px footer label with the build stamp.
+  PluginEditor.h/.cpp     Top-level editor; hosts Notepad plus a 16 px footer label with the build stamp.
                           Still has a lot of legacy (mostly commented-out) sheet logic that moved into
                           Notepad. See "Current state".
-  TabOverview.h           juce::TabbedComponent (tabs on the left): "BarSheets" -> Notepad, "Git. Tab" -> TabulatureView(6)
-  Notepad.h/.cpp          Bar-range sheet UI: label, add/remove/prev/next buttons, follows the playhead with a 30 Hz timer
-  BarRangeSheet.h         Component for one sheet: startBar, optional endBar (nullopt = "to End"), a TextEditor
-  TabulatureView.h        Early tablature stub: a TextEditor with "|---|" lines, one per string
+  Notepad.h/.cpp          Bar-range sheet UI: label, add/remove/prev/next buttons, follows the playhead with a 30 Hz timer.
+                          Builds one BarRangeSheet per BarRangeSheetData; only the active one is visible.
+  BarRangeSheet.h         Component for one sheet: startBar, optional endBar (nullopt = "to End"), owns a TabOverview.
+                          Reports edits via onContentChanged; Notepad writes them back to the processor.
+  TabOverview.h           Per-sheet juce::TabbedComponent (tabs at top): Notes (TextEditor), Guitar (TabulatureView 6),
+                          Bass (TabulatureView 4). Owns the tab contents as members.
+  TabulatureView.h        Tablature v1: monospaced TextEditor, one line per string. Will become a grid editor;
+                          keep its getText/setText/onTextChange interface stable.
 ```
+
+Component tree: `Editor -> Notepad -> BarRangeSheet (one per bar range) -> TabOverview [Notes | Guitar | Bass]`.
+Everything about a bar range (notes and tabs) hangs off its sheet, so playhead following and prev/next/add/remove
+apply to all of it.
 
 ## Build
 
@@ -53,10 +61,12 @@ Visual Studio 2026 (VS 18 Professional). The `VS2026` exporter is the one in act
   bar 1.
 - **Sheet model:** sheets are kept sorted by `startBar`, with no overlap. Each sheet's `endBar` is the next sheet's
   `startBar - 1`. The last sheet has `endBar == nullopt` and is displayed as "End". Adding or removing a sheet must
-  re-link the neighbours' `endBar`s.
+  re-link the neighbours' `endBar`s. Create new sheets only via `NotepadAudioProcessor::createDefaultSheetData()`,
+  which fills every field with defaults.
 - **Persistence:** `getStateInformation` / `setStateInformation` write and read
-  `<BarRangeSheetData><Sheet startBar endBar text/></BarRangeSheetData>`. `endBar` is stored as a string, so that
-  "End" can be stored.
+  `<BarRangeSheetData version="1"><Sheet startBar endBar text guitarTab bassTab/></BarRangeSheetData>`. `endBar` is
+  stored as a string, so that "End" can be stored. Bump `NotepadAudioProcessor::stateFormatVersion` on format changes
+  and keep reading older versions (no `version` attribute = 0, notes only; missing tabs load as default empty tabs).
 - **Lifetime:** the editor, and with it `Notepad` and all its `BarRangeSheet` components, is destroyed whenever the
   plugin window closes. Anything that must survive that has to live in the processor.
 
@@ -65,14 +75,15 @@ Visual Studio 2026 (VS 18 Professional). The `VS2026` exporter is the one in act
 The project is mid-refactor. Sheet logic was moved from `PluginEditor` into `Notepad` with Copilot's help, and that
 move broke things:
 
-- The sheet data exists in **three** places: `NotepadAudioProcessor::barRangeSheetData`, the editor's
-  `barRangeSheets` (still built in the editor constructor but never shown), and `Notepad::sheets`. Collapsing this to
-  a single source of truth in the processor is the agreed first step. A `juce::ValueTree` with listeners is the
-  idiomatic JUCE choice.
+- `NotepadAudioProcessor::barRangeSheetData` is the single source of truth. `Notepad::sheets` are only UI built
+  from it. A `juce::ValueTree` with listeners would be the idiomatic JUCE upgrade if the vector approach starts to hurt.
 - The commented-out lambdas and timer code in `PluginEditor.cpp` are the original working behaviour (manual
   prev/next navigation that is only allowed when the transport is stopped, add/remove). Use them as the reference
   when restoring logic in `Notepad`.
-- The tablature tab is a stub. It isn't attached to bar ranges, isn't persisted, and doesn't render yet.
+- Tablature v1 (text-based, per sheet, persisted) is in place. Next is a grid-based editor with a structured model
+  (columns x strings), which will need a state format bump with conversion from the text lines.
+- `loadFromProcessor()` rebuilds all sheet components on every add/remove. The selected Notes/Guitar/Bass tab
+  survives that (`Notepad::selectedSheetTab`), caret and scroll positions don't.
 
 ## Conventions
 
