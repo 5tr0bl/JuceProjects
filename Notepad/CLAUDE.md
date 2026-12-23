@@ -108,16 +108,14 @@ since been repaired:
 
 The author's own list is `next steps.txt`; the item codes (A6, B8, ...) refer to it.
 
-1. **A6, clamp Add:** `addSheetAt(audioProcessor.getBarCount())` can get bar 0 (Standalone, no playhead) or -1 (no
-   time signature). Clamp the start bar to at least 1.
-2. **B9, bar calculation** (`PluginProcessor.cpp`, around line 178): `static_cast<int>` truncates toward zero, so
+1. **B9, bar calculation** (`PluginProcessor.cpp`, around line 178): `static_cast<int>` truncates toward zero, so
    negative ppq (pre-roll/count-in) gives a wrong bar. Use `std::floor`. Also decide what to store when no time
-   signature is available (currently -1).
-3. **Keep the active sheet after Add/Remove:** after Add, show the new sheet; after Remove, show the neighbour,
+   signature is available (currently -1). `addSheetAt()` already clamps its start bar to at least 1 (A6, done).
+2. **Keep the active sheet after Add/Remove:** after Add, show the new sheet; after Remove, show the neighbour,
    instead of falling back to the playhead's sheet in `loadFromProcessor()`.
-4. **Clean up `PluginEditor.cpp`:** delete the commented-out legacy sheet logic now that `Notepad` has all of it.
-5. **Grid-based tab editor** on top of `TabModel` (see above), with undo.
-6. **Optional:** `SheetModel`/`juce::ValueTree` refactor if the vector approach starts to hurt, and the small
+3. **Clean up `PluginEditor.cpp`:** delete the commented-out legacy sheet logic now that `Notepad` has all of it.
+4. **Grid-based tab editor** on top of `TabModel` (see above), with undo.
+5. **Optional:** `SheetModel`/`juce::ValueTree` refactor if the vector approach starts to hurt, and the small
    items from list E in `next steps.txt`.
 
 ## Conventions

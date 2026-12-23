@@ -177,6 +177,9 @@ void Notepad::timerCallback()
 
 void Notepad::addSheetAt(int startBar)
 {
+    // Bars are 1-based. getBarCount() is 0 without a playhead (Standalone) and -1 without a time signature.
+    startBar = juce::jmax(1, startBar);
+
 	// Find insertion index (keep sheets sorted by startBar)
 	int insertIndex = 0;
 	while (insertIndex < static_cast<int>(audioProcessor.barRangeSheetData.size()) && audioProcessor.barRangeSheetData[insertIndex].startBar < startBar)
