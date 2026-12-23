@@ -10,8 +10,6 @@
 
 #include <JuceHeader.h>
 
-using namespace std;
-
 //==============================================================================
 /**
 */
@@ -82,8 +80,8 @@ public:
 
 private:
     //==============================================================================
-    atomic<int> barCount;
-	atomic<bool> isPlaying;
+    std::atomic<int> barCount;
+	std::atomic<bool> isPlaying;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (NotepadAudioProcessor)
 };

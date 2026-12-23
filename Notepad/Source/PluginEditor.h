@@ -32,6 +32,10 @@ private:
 
     TabOverview tabOverview;
 
+    // Footer showing when the loaded binary was built, to spot stale DAW plugin caches
+    juce::Label buildInfoLabel;
+    juce::TooltipWindow tooltipWindow { this };
+
  //   juce::Label barRangeLabel;
  //   TextEditor textEditor;
 

@@ -21,6 +21,18 @@ NotepadAudioProcessorEditor::NotepadAudioProcessorEditor (NotepadAudioProcessor&
     //barRangeLabel.setFont(juce::Font(14.0f, juce::Font::bold));
 
     addAndMakeVisible(tabOverview);
+
+    // Build stamp: last-write time of the loaded module (Notepad.vst3 / Notepad.exe), i.e. the link time.
+    // Unlike __DATE__/__TIME__ this can't go stale when this .cpp isn't recompiled.
+    // On Windows, currentExecutableFile is the plugin's own module, not the host's exe.
+    const auto moduleFile = juce::File::getSpecialLocation(juce::File::currentExecutableFile);
+    buildInfoLabel.setText("Build " + moduleFile.getLastModificationTime().formatted("%Y-%m-%d %H:%M:%S"),
+                           juce::dontSendNotification);
+    buildInfoLabel.setTooltip(moduleFile.getFullPathName());
+    buildInfoLabel.setJustificationType(juce::Justification::centredRight);
+    buildInfoLabel.setFont(juce::FontOptions(11.0f));
+    buildInfoLabel.setColour(juce::Label::textColourId, juce::Colours::grey);
+    addAndMakeVisible(buildInfoLabel);
     
     //addAndMakeVisible(textEditor);
     //textEditor.addListener(this);
@@ -120,6 +132,7 @@ void NotepadAudioProcessorEditor::resized()
     //barRangeLabel.setBounds(area.removeFromTop(24));
     //textEditor.setBounds(area.removeFromTop(area.getHeight() - 40));
 
+    buildInfoLabel.setBounds(area.removeFromBottom(16));
     tabOverview.setBounds(area);
     
     // This left some space on the top
