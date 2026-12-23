@@ -65,9 +65,10 @@ Visual Studio 2026 (VS 18 Professional). The `VS2026` exporter is the one in act
   which fills every field with defaults.
 - **Persistence:** `getStateInformation` / `setStateInformation` write and read
   `<BarRangeSheetData version="1" editorWidth editorHeight><Sheet startBar endBar text guitarTab bassTab/></BarRangeSheetData>`.
-  The editor is resizable (320x240 to 2000x1500). Its size lives in the processor (`setEditorSize`, written from
-  `resized()`), so it survives closing the window and is saved with the project. `endBar` is
-  stored as a string, so that "End" can be stored. Bump `NotepadAudioProcessor::stateFormatVersion` on format changes
+  The editor is resizable (320x240 to 2000x1500). Text in the Notes/Guitar/Bass editors scales with the sheet size
+  (`BarRangeSheet::resized()` -> `TabOverview::setFontScale()`, scale 1.0 at the default 400x300 window).
+  The editor size lives in the processor (`setEditorSize`, written from `resized()`), so it survives closing the
+  window and is saved with the project. `endBar` is stored as a string, so that "End" can be stored. Bump `NotepadAudioProcessor::stateFormatVersion` on format changes
   and keep reading older versions (no `version` attribute = 0, notes only; missing tabs load as default empty tabs).
 - **Lifetime:** the editor, and with it `Notepad` and all its `BarRangeSheet` components, is destroyed whenever the
   plugin window closes. Anything that must survive that has to live in the processor.

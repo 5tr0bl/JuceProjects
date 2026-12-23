@@ -31,6 +31,7 @@ public:
         notesEditor.setReturnKeyStartsNewLine(true);
         notesEditor.setCaretVisible(true);
         notesEditor.setScrollbarsShown(true);
+        notesEditor.setFont(juce::Font(juce::FontOptions(notesBaseFontHeight)));
 
         const auto tabColour = getLookAndFeel().findColour(juce::ResizableWindow::backgroundColourId);
 
@@ -45,10 +46,27 @@ public:
         clearTabs();
     }
 
+    // Scales the text of all three tabs. 1.0 = default window size.
+    void setFontScale(float scale)
+    {
+        if (scale == fontScale)
+            return; // applyFontToAllText re-lays out all text, so skip it when nothing changes
+
+        fontScale = scale;
+        notesEditor.applyFontToAllText(juce::Font(juce::FontOptions(notesBaseFontHeight * scale)));
+        guitarView.setFontScale(scale);
+        bassView.setFontScale(scale);
+    }
+
     juce::TextEditor notesEditor;
     TabulatureView guitarView { 6 };
     TabulatureView bassView { 4 };
 
 private:
+    // Notes font height at scale 1.0 (JUCE's TextEditor default)
+    static constexpr float notesBaseFontHeight = 15.0f;
+
+    float fontScale = 1.0f;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TabOverview)
 };

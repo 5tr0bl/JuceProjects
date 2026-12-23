@@ -42,6 +42,14 @@ public:
     void resized() override
     {
         content.setBounds(getLocalBounds());
+
+        // Scale the text with the sheet (and so with the window). Use the smaller of both ratios,
+        // so a very wide but low window doesn't blow the font up beyond what fits vertically.
+        // Rounded to steps of 0.05, so dragging the window doesn't re-layout the text on every pixel.
+        const float scale = juce::jmin(static_cast<float>(getWidth()) / referenceWidth,
+                                       static_cast<float>(getHeight()) / referenceHeight);
+        const float rounded = std::round(scale * 20.0f) / 20.0f;
+        content.setFontScale(juce::jlimit(minFontScale, maxFontScale, rounded));
     }
 
     // Set all content without triggering onContentChanged
@@ -79,6 +87,10 @@ public:
 	}
 
 private:
+    // Sheet size at the default 400x300 window (see Notepad::resized()): font scale 1.0
+    static constexpr float referenceWidth = 388.0f, referenceHeight = 216.0f;
+    static constexpr float minFontScale = 0.8f, maxFontScale = 3.0f;
+
     void notifyContentChanged()
     {
         if (onContentChanged)

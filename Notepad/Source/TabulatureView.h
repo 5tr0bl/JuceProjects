@@ -31,8 +31,7 @@ public:
         tabulatureEditor.setScrollbarsShown(true);
 
         // Monospaced, so the columns of all strings line up
-        tabulatureEditor.setFont(juce::Font(juce::FontOptions(juce::Font::getDefaultMonospacedFontName(),
-                                                              14.0f, juce::Font::plain)));
+        tabulatureEditor.setFont(makeFont(baseFontHeight));
         tabulatureEditor.setText(getDefaultTextEditorText(lineCount), false);
 
         tabulatureEditor.onTextChange = [this]
@@ -52,6 +51,15 @@ public:
     }
 
     int getLineCount() const noexcept { return lineCount; }
+
+    // Font height at scale 1.0 (default window size)
+    static constexpr float baseFontHeight = 14.0f;
+
+    // Scales the font of the existing and future text, relative to baseFontHeight
+    void setFontScale(float scale)
+    {
+        tabulatureEditor.applyFontToAllText(makeFont(baseFontHeight * scale));
+    }
 
     juce::String getText() const { return tabulatureEditor.getText(); }
 
@@ -73,6 +81,12 @@ public:
     }
 
 private:
+    // Monospaced, so the columns of all strings line up
+    static juce::Font makeFont(float height)
+    {
+        return juce::Font(juce::FontOptions(juce::Font::getDefaultMonospacedFontName(), height, juce::Font::plain));
+    }
+
     int lineCount;
 
     juce::TextEditor tabulatureEditor;
