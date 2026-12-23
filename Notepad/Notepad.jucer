@@ -10,6 +10,7 @@
       <FILE id="pGa1u5" name="Notepad.cpp" compile="1" resource="0" file="Source/Notepad.cpp"/>
       <FILE id="SOleRG" name="TabulatureView.h" compile="0" resource="0"
             file="Source/TabulatureView.h"/>
+      <FILE id="tM7dQ2" name="TabModel.h" compile="0" resource="0" file="Source/TabModel.h"/>
       <FILE id="YNH5Yn" name="BarRangeSheet.h" compile="0" resource="0" file="Source/BarRangeSheet.h"/>
       <FILE id="uQgItd" name="PluginProcessor.cpp" compile="1" resource="0"
             file="Source/PluginProcessor.cpp"/>
