@@ -76,6 +76,11 @@ Visual Studio 2026 (VS 18 Professional). The `VS2026` exporter is the one in act
   and keep reading older versions (no `version` attribute = 0, notes only; missing tabs load as default empty tabs).
 - **Lifetime:** the editor, and with it `Notepad` and all its `BarRangeSheet` components, is destroyed whenever the
   plugin window closes. Anything that must survive that has to live in the processor.
+- **State loaded while the editor is open** (preset load, undo, ...): `setStateInformation` increments the
+  processor's `stateVersion` atomic. `Notepad::timerCallback()` compares it with `lastSeenStateVersion` and calls
+  `loadFromProcessor()` when it changed. Without that, the old sheets would keep showing and their
+  `onContentChanged` lambdas (which write back by index) would overwrite the newly loaded data. This assumes the host
+  calls `setStateInformation` on the message thread (Reaper does); otherwise replacing the vector races with the UI.
 
 ## Current state (as of Dec 2026)
 
@@ -103,19 +108,16 @@ since been repaired:
 
 The author's own list is `next steps.txt`; the item codes (A6, B8, ...) refer to it.
 
-1. **B8, reload after state restore:** add a `std::atomic<int> stateVersion` to the processor, increment it in
-   `setStateInformation`. `Notepad::timerCallback()` compares it with the last value it saw and calls
-   `loadFromProcessor()` when it changes. Without this an open editor shows stale sheets after the host restores state.
-2. **A6, clamp Add:** `addSheetAt(audioProcessor.getBarCount())` can get bar 0 (Standalone, no playhead) or -1 (no
+1. **A6, clamp Add:** `addSheetAt(audioProcessor.getBarCount())` can get bar 0 (Standalone, no playhead) or -1 (no
    time signature). Clamp the start bar to at least 1.
-3. **B9, bar calculation** (`PluginProcessor.cpp`, around line 178): `static_cast<int>` truncates toward zero, so
+2. **B9, bar calculation** (`PluginProcessor.cpp`, around line 178): `static_cast<int>` truncates toward zero, so
    negative ppq (pre-roll/count-in) gives a wrong bar. Use `std::floor`. Also decide what to store when no time
    signature is available (currently -1).
-4. **Keep the active sheet after Add/Remove:** after Add, show the new sheet; after Remove, show the neighbour,
+3. **Keep the active sheet after Add/Remove:** after Add, show the new sheet; after Remove, show the neighbour,
    instead of falling back to the playhead's sheet in `loadFromProcessor()`.
-5. **Clean up `PluginEditor.cpp`:** delete the commented-out legacy sheet logic now that `Notepad` has all of it.
-6. **Grid-based tab editor** on top of `TabModel` (see above), with undo.
-7. **Optional:** `SheetModel`/`juce::ValueTree` refactor if the vector approach starts to hurt, and the small
+4. **Clean up `PluginEditor.cpp`:** delete the commented-out legacy sheet logic now that `Notepad` has all of it.
+5. **Grid-based tab editor** on top of `TabModel` (see above), with undo.
+6. **Optional:** `SheetModel`/`juce::ValueTree` refactor if the vector approach starts to hurt, and the small
    items from list E in `next steps.txt`.
 
 ## Conventions

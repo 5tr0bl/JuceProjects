@@ -270,6 +270,9 @@ void NotepadAudioProcessor::setStateInformation (const void* data, int sizeInByt
                 barRangeSheetData.push_back(sheet);
             }
         }
+
+        // Tell an open editor to rebuild its sheets (see Notepad::timerCallback)
+        ++stateVersion;
     }
 }
 

@@ -60,6 +60,7 @@ Notepad::Notepad(NotepadAudioProcessor & p) : audioProcessor(p)
     // start timer to poll playhead
     startTimerHz(30);
 
+    lastSeenStateVersion = audioProcessor.getStateVersion();
     loadFromProcessor();
 }
 
@@ -152,6 +153,15 @@ void Notepad::updateActiveSheet(BarRangeSheet* newSheet)
 
 void Notepad::timerCallback()
 {
+    // The host loaded a new state while the editor is open (preset, undo, ...): rebuild all sheets
+    // from the processor, so the old sheets don't write their content into the new data
+    const int stateVersion = audioProcessor.getStateVersion();
+    if (stateVersion != lastSeenStateVersion)
+    {
+        lastSeenStateVersion = stateVersion;
+        loadFromProcessor();
+    }
+
     const bool isPlaying = audioProcessor.getIsPlaying();
     const int currentBar = audioProcessor.getBarCount();
     const bool barMoved = currentBar != lastSeenBar;

@@ -95,7 +95,13 @@ public:
     int getEditorHeight() const noexcept { return editorHeight.load(); }
     void setEditorSize(int width, int height) noexcept { editorWidth.store(width); editorHeight.store(height); }
 
+    // Incremented every time setStateInformation loads new sheet data (preset load, undo, ...).
+    // Notepad polls it from its timer and rebuilds its sheets when it changes, so an open editor
+    // never shows (or writes back into) stale sheets.
+    int getStateVersion() const noexcept { return stateVersion.load(); }
+
 private:
+    std::atomic<int> stateVersion { 0 };
     std::atomic<int> editorWidth { defaultEditorWidth };
     std::atomic<int> editorHeight { defaultEditorHeight };
 

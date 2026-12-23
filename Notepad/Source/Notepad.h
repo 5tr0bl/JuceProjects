@@ -47,6 +47,7 @@ private:
     // Timer polls audioProcessor atomics (safe)
     void timerCallback() override;
     int lastSeenBar = -1; // to be used in timerCallback
+    int lastSeenStateVersion = 0; // processor's stateVersion the sheets were last built from
 
     BarRangeSheet* getActiveSheetForBar(int currentBar);
     int getActiveSheetIndex() const;   // index of currentlyActiveSheet in sheets, -1 if none
